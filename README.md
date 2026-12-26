@@ -1,0 +1,34 @@
+# Sharjah bus finder
+
+Unofficial web app for Sharjah city buses and the buses to Dubai Metro. It is a static PWA with no backend and no build step.
+
+- **Plan trip:** walk, bus and walk between any two places, worked out on the phone
+- **City routes:** 13 routes with timetables, stops and a live map
+- **Al Jubail:** buses that start at Al Jubail Bus Station
+- **Dubai Metro:** buses from Sharjah to the nearest metro stations
+
+## Put it online with GitHub Pages
+
+1. Open **Settings**, then **Pages**.
+2. Under **Source**, choose **Deploy from a branch**.
+3. Choose **main** and **/ (root)**, then **Save**.
+4. After a minute or two, open the address shown there.
+
+## Install on an iPhone
+
+Open the address in Safari, tap **Share**, then **Add to Home Screen**. Location and offline use need the `https` address.
+
+## Accuracy
+
+- Route 8 and E303 use real paths and stops from OpenStreetMap.
+- Other routes are approximate. Stops marked "approximate spot" are points near the route, not confirmed stops.
+- City times are departures from the first terminal, collected on 26 December 2026. Times along the way are estimates.
+- Times for buses to Dubai come from DubaiRead.com and were not checked with the operators.
+
+## Privacy
+
+Trips are worked out on the phone. Typed place searches and a rough position (about 1 km) go to Photon (photon.komoot.io). Map tiles come from OpenFreeMap, or OpenStreetMap if that fails. Google Maps links send the points you open.
+
+## Credits
+
+Timetables and network map: mowasalat.ae. Map data: © OpenStreetMap contributors (ODbL). Street map: OpenFreeMap, © OpenMapTiles. Libraries: Leaflet, MapLibre GL and maplibre-gl-leaflet (see the LICENSE files).
