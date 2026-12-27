@@ -7,17 +7,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sharjah Bus">
-<meta name="theme-color" content="#0b63a8">
+<meta name="theme-color" content="#1b1b1d">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="leaflet.css">
 <link rel="stylesheet" href="maplibre-gl.css">
 <style>
 /* layout: route keypad, then one route: next departure, map, stops, timetable. One column, max 520px. */
-:root{--bg:#eef2f4;--card:#fff;--ink:#10202e;--mute:#566878;--line:#d6dee4;--accent:#0b63a8;
+:root{--bg:#1b1b1d;--card:#28282b;--ink:#f3f3f4;--mute:#a9a9b0;--line:#3d3d42;--accent:#6fdcae;color-scheme:dark;
 --num:"Roboto Condensed","Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d151c;--card:#16222c;--ink:#e8eff4;--mute:#9db0bf;--line:#2a3a47;--accent:#6bb6f0;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0d151c;--card:#16222c;--ink:#e8eff4;--mute:#9db0bf;--line:#2a3a47;--accent:#6bb6f0;color-scheme:dark}
 *{box-sizing:border-box}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}button,input,a,.card,label{touch-action:manipulation}
 #probe{position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden}
@@ -126,6 +125,18 @@ html.app #optBtn{display:block;width:100%;border:0;background:none;color:var(--a
 html.app #planOpts:not(.open){display:none}
 @media (orientation:landscape) and (max-height:500px){html.app #sheet{right:auto;width:min(380px,50vw);top:0;height:auto!important;border-radius:0;padding-left:env(safe-area-inset-left,0px)}html.app .leaflet-left{left:min(380px,50vw)}html.app .mapbar{right:calc(10px + env(safe-area-inset-right,0px))}html.app #mapWarn,html.app #locStatus,html.app #toast:not([hidden]){left:calc(min(380px,50vw) + 54px)}#grab .bar{display:none}}
 @media (prefers-reduced-motion:reduce){#sheet{transition:none}}
+/* dark gray finish */
+.card{border-color:transparent}.btn{background:#343438;border-color:transparent}.swap,.go{color:var(--accent)}
+.field input,.when input{background:#1f1f21;border-color:#4a4a50}.field input::placeholder{color:#8f8f97}.field input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.seg{border-color:transparent;background:#1f1f21}.seg button[aria-pressed="true"]{background:#4a4a50;color:var(--ink)}
+.sug{background:#343438;border-color:transparent}.sug button:hover,.sug button:focus{background:#46464b}
+.opt{background:#303034;border-color:transparent}.opt[aria-pressed="true"]{background:#34343a}
+.num{background:#46464b;color:var(--ink)}.later span{border-color:transparent;background:#343438}
+.mins .next{background:var(--accent);color:#1b1b1d}.warn{border-left-color:#f0a35e}
+html.app .tabs{background:#222224;border-top-color:#333337}
+.leaflet-bar a,.leaflet-bar a:hover,.leaflet-bar a:focus{background:#28282b;color:#f3f3f4;border-bottom-color:#3d3d42}.leaflet-bar a.leaflet-disabled{background:#28282b;color:#75757c}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#28282b;color:#f3f3f4}.leaflet-container a.leaflet-popup-close-button{color:#a9a9b0}.leaflet-container .leaflet-popup-content a{color:var(--accent)}
+.leaflet-container .leaflet-control-attribution{background:rgba(27,27,29,.8);color:#c9c9ce}.leaflet-container .leaflet-control-attribution a{color:#e4e4e7}
 </style>
 </head>
 <body>
@@ -210,7 +221,7 @@ html.app #planOpts:not(.open){display:none}
   <div class="hours" id="hours"></div>
 </section>
 
-<footer>Unofficial. Timetables and map from mowasalat.ae, collected 26 December 2026. Stop locations and Route 8 path © OpenStreetMap contributors. App version 6. Place search by Photon. Times are departures from the first terminal, not arrival at your stop. Holiday timetables are not included. Fare: AED 9 cash, AED 7 Sayer card.</footer>
+<footer>Unofficial. Timetables and map from mowasalat.ae, collected 26 December 2026. Stop locations and Route 8 path © OpenStreetMap contributors. App version 7. Place search by Photon. Times are departures from the first terminal, not arrival at your stop. Holiday timetables are not included. Fare: AED 9 cash, AED 7 Sayer card.</footer>
 </main>
 
 <script src="leaflet.js"></script>
@@ -256,7 +267,7 @@ function upcoming(r,set){
   return list.slice(0,4);
 }
 const inText = m => m===0 ? "Leaving now" : m<60 ? `in ${m} min` : `in ${Math.floor(m/60)} h ${m%60} min`;
-const textOn = hex => { const n=parseInt(hex.slice(1),16); return ((n>>16)*299+((n>>8&255)*587)+(n&255)*114)/1000>150 ? "#10202e":"#fff"; };
+const textOn = hex => { const n=parseInt(hex.slice(1),16); return ((n>>16)*299+((n>>8&255)*587)+(n&255)*114)/1000>150 ? "#1b1b1d":"#fff"; };
 
 const map = L.map("map",{zoomControl:true}).setView([25.34,55.42],12);
 map.attributionControl.setPrefix(false);
@@ -278,12 +289,12 @@ fetch("https://tiles.openfreemap.org/styles/liberty").then(r=>{ if(!r.ok) throw 
   map.attributionControl.addAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://openmaptiles.org">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
 }).catch(plainMap);
 const stopLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map);
-STOPS.forEach(s=>L.circleMarker(s.ll,{radius:4,color:"#10202e",weight:1.5,fillColor:"#fff",fillOpacity:1}).bindPopup(s.en).addTo(stopLayer));
+STOPS.forEach(s=>L.circleMarker(s.ll,{radius:4,color:"#1b1b1d",weight:1.5,fillColor:"#fff",fillOpacity:1}).bindPopup(s.en).addTo(stopLayer));
 let bounds, me, ring, watch=null, follow=false, myPos=null;
 function renderMap(r){
   routeLayer.clearLayers();
   const exact = r.id==="8", lines = exact ? R8.lines[state.dir] : LINES[r.id];
-  lines.forEach(l=>{ L.polyline(l,{color:"#10202e",weight:7,opacity:.55,dashArray:exact?null:"10 9"}).addTo(routeLayer); L.polyline(l,{color:r.color,weight:4,dashArray:exact?null:"10 9"}).addTo(routeLayer); });
+  lines.forEach(l=>{ L.polyline(l,{color:"#1b1b1d",weight:7,opacity:.55,dashArray:exact?null:"10 9"}).addTo(routeLayer); L.polyline(l,{color:r.color,weight:4,dashArray:exact?null:"10 9"}).addTo(routeLayer); });
   if(exact) R8.stops[state.dir].forEach(s=>L.circleMarker(s.ll,{radius:5,color:r.color,weight:3,fillColor:"#fff",fillOpacity:1}).bindPopup(s.en).addTo(routeLayer));
   const out=state.dir==="outbound";
   [[out?r.from:r.to,"A","#12813b"],[out?r.to:r.from,"B","#c4202a"]].forEach(([id,label,c])=>{
@@ -402,7 +413,7 @@ function renderBus(fit){
   $("metroStops").innerHTML=`<section class="card"><h2>${b.id} stops towards Dubai</h2><ol>${b.stops.map(x=>`<li>${x}</li>`).join("")}</ol><div class="sub">${b.note} First and last times are departures from ${b.a.includes("then")?"Al Jubail":b.a}. From DubaiRead.com, not checked with the operators.${b.id==="113"?"":" Pay with a Nol card, not cash."}</div></section>`;
   busLayer.clearLayers();
   MBUS.filter(x=>x!==b&&x.line.length).forEach(x=>L.polyline(x.line,{color:x.color,weight:3,opacity:.25}).addTo(busLayer));
-  if(b.line.length){ L.polyline(b.line,{color:"#10202e",weight:8,opacity:.55,dashArray:b.exact?null:"12 9"}).addTo(busLayer); L.polyline(b.line,{color:b.color,weight:5,dashArray:b.exact?null:"12 9"}).addTo(busLayer); }
+  if(b.line.length){ L.polyline(b.line,{color:"#1b1b1d",weight:8,opacity:.55,dashArray:b.exact?null:"12 9"}).addTo(busLayer); L.polyline(b.line,{color:b.color,weight:5,dashArray:b.exact?null:"12 9"}).addTo(busLayer); }
   b.ends.forEach((ll,i)=>L.marker(ll,{zIndexOffset:1000,icon:L.divIcon({className:"",iconSize:[26,26],html:`<div style="width:26px;height:26px;border-radius:50%;background:${i?"#c4202a":"#12813b"};color:#fff;border:2px solid #fff;font:700 13px/22px sans-serif;text-align:center">${i?"B":"A"}</div>`})}).bindPopup(i?b.b:b.a).addTo(busLayer));
   mBounds=L.latLngBounds(b.line.length?b.line:b.ends);
   if(fit) map.fitBounds(mBounds,{padding:[24,24]});
@@ -563,7 +574,7 @@ function drawPlan(){
   planLayer.clearLayers(); const pin=(ll,t,c,n)=>L.marker(ll,{zIndexOffset:1000,icon:L.divIcon({className:"",iconSize:[26,26],html:`<div style="width:26px;height:26px;border-radius:50%;background:${c};color:#fff;border:2px solid #fff;font:700 13px/22px sans-serif;text-align:center">${t}</div>`})}).bindPopup(esc(n)).addTo(planLayer);
   const all=[]; const walk=(a,b)=>{ L.polyline([a,b],{color:"#1a73e8",weight:5,dashArray:"1 10",lineCap:"round"}).addTo(planLayer); all.push(a,b); };
   const o=planRes&&planSel!=="walk"&&planRes.list[planSel];
-  if(o){ let at=pts.from.ll; o.legs.forEach(l=>{ if(l.p===undefined){ const to=l.end?pts.to.ll:sll(l.to); if(l.d>15) walk(at,to); at=to; return; } const p=NET.P[l.p], ln=Planner.slice(p,l.i,l.j), c=colorOf(p), dash=p.e?null:"12 9"; L.polyline(ln,{color:"#10202e",weight:8,opacity:.5,dashArray:dash}).addTo(planLayer); L.polyline(ln,{color:c,weight:5,dashArray:dash}).addTo(planLayer); all.push(...ln); [l.i,l.j].forEach(i=>L.circleMarker(sll(p.s[i]),{radius:7,color:c,weight:4,fillColor:"#fff",fillOpacity:1}).bindPopup(esc(NET.S[p.s[i]][0])).addTo(planLayer)); at=sll(p.s[l.j]); }); }
+  if(o){ let at=pts.from.ll; o.legs.forEach(l=>{ if(l.p===undefined){ const to=l.end?pts.to.ll:sll(l.to); if(l.d>15) walk(at,to); at=to; return; } const p=NET.P[l.p], ln=Planner.slice(p,l.i,l.j), c=colorOf(p), dash=p.e?null:"12 9"; L.polyline(ln,{color:"#1b1b1d",weight:8,opacity:.5,dashArray:dash}).addTo(planLayer); L.polyline(ln,{color:c,weight:5,dashArray:dash}).addTo(planLayer); all.push(...ln); [l.i,l.j].forEach(i=>L.circleMarker(sll(p.s[i]),{radius:7,color:c,weight:4,fillColor:"#fff",fillOpacity:1}).bindPopup(esc(NET.S[p.s[i]][0])).addTo(planLayer)); at=sll(p.s[l.j]); }); }
   else if(planRes&&planSel==="walk") walk(pts.from.ll,pts.to.ll);
   if(pts.from){ pin(pts.from.ll,"A","#12813b",pts.from.n); all.push(pts.from.ll); } if(pts.to){ pin(pts.to.ll,"B","#c4202a",pts.to.n); all.push(pts.to.ll); }
   if(all.length) pBounds=L.latLngBounds(all).pad(.05);
