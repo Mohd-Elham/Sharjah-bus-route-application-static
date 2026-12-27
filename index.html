@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:12px}
 .seg button{flex:1;border:0;background:transparent;padding:8px;min-height:40px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--card);font-weight:600}
-#map{position:relative;height:52vh;min-height:300px;border-radius:8px;background:#dde5ea;z-index:0;isolation:isolate}
+#map{position:relative;height:52vh;min-height:300px;border-radius:8px;background:#2a2a2d;z-index:0;isolation:isolate}
 #mapCard.full #map{position:fixed;inset:0;height:auto;border-radius:0;z-index:20}
 #mapCard.full .mapbar{position:fixed;z-index:21;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .mapbar{display:flex;gap:8px;margin-top:8px}.mapbar button{flex:1;font-weight:600}
@@ -125,6 +125,7 @@ html.app #optBtn{display:block;width:100%;border:0;background:none;color:var(--a
 html.app #planOpts:not(.open){display:none}
 @media (orientation:landscape) and (max-height:500px){html.app #sheet{right:auto;width:min(380px,50vw);top:0;height:auto!important;border-radius:0;padding-left:env(safe-area-inset-left,0px)}html.app .leaflet-left{left:min(380px,50vw)}html.app .mapbar{right:calc(10px + env(safe-area-inset-right,0px))}html.app #mapWarn,html.app #locStatus,html.app #toast:not([hidden]){left:calc(min(380px,50vw) + 54px)}#grab .bar{display:none}}
 @media (prefers-reduced-motion:reduce){#sheet{transition:none}}
+.osmDark{filter:invert(1) hue-rotate(180deg) grayscale(.7) brightness(1.15) contrast(.85)}
 /* dark gray finish */
 .card{border-color:transparent}.btn{background:#343438;border-color:transparent}.swap,.go{color:var(--accent)}
 .field input,.when input{background:#1f1f21;border-color:#4a4a50}.field input::placeholder{color:#8f8f97}.field input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
@@ -221,7 +222,7 @@ html.app .tabs{background:#222224;border-top-color:#333337}
   <div class="hours" id="hours"></div>
 </section>
 
-<footer>Unofficial. Timetables and map from mowasalat.ae, collected 26 December 2026. Stop locations and Route 8 path © OpenStreetMap contributors. App version 7. Place search by Photon. Times are departures from the first terminal, not arrival at your stop. Holiday timetables are not included. Fare: AED 9 cash, AED 7 Sayer card.</footer>
+<footer>Unofficial. Timetables and map from mowasalat.ae, collected 26 December 2026. Stop locations and Route 8 path © OpenStreetMap contributors. App version 8. Place search by Photon. Times are departures from the first terminal, not arrival at your stop. Holiday timetables are not included. Fare: AED 9 cash, AED 7 Sayer card.</footer>
 </main>
 
 <script src="leaflet.js"></script>
@@ -274,7 +275,7 @@ map.attributionControl.setPrefix(false);
 // Street map with English labels (OpenFreeMap vector tiles). Falls back to the standard OSM picture map if it cannot load.
 map.setMaxZoom(19);
 function plainMap(){
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,crossOrigin:""}).on("tileerror",()=>{ $("mapWarn").hidden=false; $("mapWarn").textContent = window.top!==window ? "This preview cannot load the street map or your location. The installed app can." : "The street map could not load. Check your internet connection."; }).on("tileload",()=>{ $("mapWarn").hidden=true; }).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,crossOrigin:"",className:"osmDark"}).on("tileerror",()=>{ $("mapWarn").hidden=false; $("mapWarn").textContent = window.top!==window ? "This preview cannot load the street map or your location. The installed app can." : "The street map could not load. Check your internet connection."; }).on("tileload",()=>{ $("mapWarn").hidden=true; }).addTo(map);
   map.attributionControl.addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
 }
 // name:en first, then the Latin-script name; never the Arabic one
@@ -283,18 +284,30 @@ function englishStyle(style){
   style.layers.forEach(l=>{ const t=l.layout && l.layout["text-field"]; if(t && JSON.stringify(t).includes("name")) l.layout["text-field"]=ENGLISH; });
   return style;
 }
+// dark gray map: the service's dark style with lighter streets and names, so it is readable
+const MAPC = [[/^background$|pier$/,"#2a2a2d"],[/^water$|^waterway$/,"#17181a"],[/residential/,"#2e2e31"],[/wood|park/,"#29332c"],[/^building$/,"#353539"],
+  [/aeroway/,"#3a3a3f"],[/casing/,"#1d1d1f"],[/highway_path/,"#3c3c41"],[/highway_minor/,"#47474d"],[/highway_major/,"#5c5c63"],[/highway_motorway/,"#77736a"],[/railway.*dash/,"#2a2a2d"],[/railway/,"#4a4a50"]];
+function darkStyle(style){
+  style.layers.forEach(l=>{ const p=l.paint=l.paint||{};
+    if(l.type==="symbol"){ if(l.layout&&l.layout["text-field"]){ p["text-color"]=/water/.test(l.id)?"#8d8d95":/highway/.test(l.id)?"#bdbdc4":"#dcdce1"; p["text-halo-color"]="#1b1b1d"; p["text-halo-width"]=1.4; p["text-halo-blur"]=0; } return; }
+    const m=MAPC.find(([r])=>r.test(l.id)); if(!m) return;
+    const k=l.type==="background"?"background-color":l.type==="fill"?"fill-color":l.type==="line"?"line-color":null; if(k&&!p[k.replace("color","pattern")]) p[k]=m[1];
+    if(l.id==="building") p["fill-outline-color"]="#3f3f44";
+  });
+  return style;
+}
 let glLayer;
-fetch("https://tiles.openfreemap.org/styles/liberty").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(style=>{
-  glLayer = L.maplibreGL({style:englishStyle(style), attributionControl:false}).addTo(map);
+fetch("https://tiles.openfreemap.org/styles/dark").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(style=>{
+  glLayer = L.maplibreGL({style:englishStyle(darkStyle(style)), attributionControl:false}).addTo(map);
   map.attributionControl.addAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://openmaptiles.org">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
 }).catch(plainMap);
 const stopLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map);
-STOPS.forEach(s=>L.circleMarker(s.ll,{radius:4,color:"#1b1b1d",weight:1.5,fillColor:"#fff",fillOpacity:1}).bindPopup(s.en).addTo(stopLayer));
+STOPS.forEach(s=>L.circleMarker(s.ll,{radius:4,color:"#1b1b1d",weight:1.5,fillColor:"#a6a6ae",fillOpacity:1}).bindPopup(s.en).addTo(stopLayer));
 let bounds, me, ring, watch=null, follow=false, myPos=null;
 function renderMap(r){
   routeLayer.clearLayers();
   const exact = r.id==="8", lines = exact ? R8.lines[state.dir] : LINES[r.id];
-  lines.forEach(l=>{ L.polyline(l,{color:"#1b1b1d",weight:7,opacity:.55,dashArray:exact?null:"10 9"}).addTo(routeLayer); L.polyline(l,{color:r.color,weight:4,dashArray:exact?null:"10 9"}).addTo(routeLayer); });
+  lines.forEach(l=>{ L.polyline(l,{color:"#ffffff",weight:7,opacity:.8,dashArray:exact?null:"10 9"}).addTo(routeLayer); L.polyline(l,{color:r.color,weight:4,dashArray:exact?null:"10 9"}).addTo(routeLayer); });
   if(exact) R8.stops[state.dir].forEach(s=>L.circleMarker(s.ll,{radius:5,color:r.color,weight:3,fillColor:"#fff",fillOpacity:1}).bindPopup(s.en).addTo(routeLayer));
   const out=state.dir==="outbound";
   [[out?r.from:r.to,"A","#12813b"],[out?r.to:r.from,"B","#c4202a"]].forEach(([id,label,c])=>{
@@ -412,8 +425,8 @@ function renderBus(fit){
   $("metroStops").style.setProperty("--mc",b.color);
   $("metroStops").innerHTML=`<section class="card"><h2>${b.id} stops towards Dubai</h2><ol>${b.stops.map(x=>`<li>${x}</li>`).join("")}</ol><div class="sub">${b.note} First and last times are departures from ${b.a.includes("then")?"Al Jubail":b.a}. From DubaiRead.com, not checked with the operators.${b.id==="113"?"":" Pay with a Nol card, not cash."}</div></section>`;
   busLayer.clearLayers();
-  MBUS.filter(x=>x!==b&&x.line.length).forEach(x=>L.polyline(x.line,{color:x.color,weight:3,opacity:.25}).addTo(busLayer));
-  if(b.line.length){ L.polyline(b.line,{color:"#1b1b1d",weight:8,opacity:.55,dashArray:b.exact?null:"12 9"}).addTo(busLayer); L.polyline(b.line,{color:b.color,weight:5,dashArray:b.exact?null:"12 9"}).addTo(busLayer); }
+  MBUS.filter(x=>x!==b&&x.line.length).forEach(x=>L.polyline(x.line,{color:x.color,weight:3,opacity:.5}).addTo(busLayer));
+  if(b.line.length){ L.polyline(b.line,{color:"#ffffff",weight:8,opacity:.8,dashArray:b.exact?null:"12 9"}).addTo(busLayer); L.polyline(b.line,{color:b.color,weight:5,dashArray:b.exact?null:"12 9"}).addTo(busLayer); }
   b.ends.forEach((ll,i)=>L.marker(ll,{zIndexOffset:1000,icon:L.divIcon({className:"",iconSize:[26,26],html:`<div style="width:26px;height:26px;border-radius:50%;background:${i?"#c4202a":"#12813b"};color:#fff;border:2px solid #fff;font:700 13px/22px sans-serif;text-align:center">${i?"B":"A"}</div>`})}).bindPopup(i?b.b:b.a).addTo(busLayer));
   mBounds=L.latLngBounds(b.line.length?b.line:b.ends);
   if(fit) map.fitBounds(mBounds,{padding:[24,24]});
@@ -572,9 +585,9 @@ $("planOut").onclick=e=>{ if(e.target.closest("[data-map]")){ toMap(); $("fit").
 let pBounds=L.latLngBounds([[25.29,55.36],[25.40,55.48]]);
 function drawPlan(){
   planLayer.clearLayers(); const pin=(ll,t,c,n)=>L.marker(ll,{zIndexOffset:1000,icon:L.divIcon({className:"",iconSize:[26,26],html:`<div style="width:26px;height:26px;border-radius:50%;background:${c};color:#fff;border:2px solid #fff;font:700 13px/22px sans-serif;text-align:center">${t}</div>`})}).bindPopup(esc(n)).addTo(planLayer);
-  const all=[]; const walk=(a,b)=>{ L.polyline([a,b],{color:"#1a73e8",weight:5,dashArray:"1 10",lineCap:"round"}).addTo(planLayer); all.push(a,b); };
+  const all=[]; const walk=(a,b)=>{ L.polyline([a,b],{color:"#7cb8ff",weight:5,dashArray:"1 10",lineCap:"round"}).addTo(planLayer); all.push(a,b); };
   const o=planRes&&planSel!=="walk"&&planRes.list[planSel];
-  if(o){ let at=pts.from.ll; o.legs.forEach(l=>{ if(l.p===undefined){ const to=l.end?pts.to.ll:sll(l.to); if(l.d>15) walk(at,to); at=to; return; } const p=NET.P[l.p], ln=Planner.slice(p,l.i,l.j), c=colorOf(p), dash=p.e?null:"12 9"; L.polyline(ln,{color:"#1b1b1d",weight:8,opacity:.5,dashArray:dash}).addTo(planLayer); L.polyline(ln,{color:c,weight:5,dashArray:dash}).addTo(planLayer); all.push(...ln); [l.i,l.j].forEach(i=>L.circleMarker(sll(p.s[i]),{radius:7,color:c,weight:4,fillColor:"#fff",fillOpacity:1}).bindPopup(esc(NET.S[p.s[i]][0])).addTo(planLayer)); at=sll(p.s[l.j]); }); }
+  if(o){ let at=pts.from.ll; o.legs.forEach(l=>{ if(l.p===undefined){ const to=l.end?pts.to.ll:sll(l.to); if(l.d>15) walk(at,to); at=to; return; } const p=NET.P[l.p], ln=Planner.slice(p,l.i,l.j), c=colorOf(p), dash=p.e?null:"12 9"; L.polyline(ln,{color:"#ffffff",weight:8,opacity:.8,dashArray:dash}).addTo(planLayer); L.polyline(ln,{color:c,weight:5,dashArray:dash}).addTo(planLayer); all.push(...ln); [l.i,l.j].forEach(i=>L.circleMarker(sll(p.s[i]),{radius:7,color:c,weight:4,fillColor:"#fff",fillOpacity:1}).bindPopup(esc(NET.S[p.s[i]][0])).addTo(planLayer)); at=sll(p.s[l.j]); }); }
   else if(planRes&&planSel==="walk") walk(pts.from.ll,pts.to.ll);
   if(pts.from){ pin(pts.from.ll,"A","#12813b",pts.from.n); all.push(pts.from.ll); } if(pts.to){ pin(pts.to.ll,"B","#c4202a",pts.to.n); all.push(pts.to.ll); }
   if(all.length) pBounds=L.latLngBounds(all).pad(.05);
