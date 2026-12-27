@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="maplibre-gl.css">
 <style>
 /* layout: route keypad, then one route: next departure, map, stops, timetable. One column, max 520px. */
-:root{--bg:#1b1b1d;--card:#28282b;--ink:#f3f3f4;--mute:#a9a9b0;--line:#3d3d42;--accent:#6fdcae;color-scheme:dark;
+:root{--bg:#1b1b1d;--card:#28282b;--ink:#f3f3f4;--mute:#a9a9b0;--line:#3d3d42;--accent:#ffb84d;color-scheme:dark;
 --num:"Roboto Condensed","Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}button,input,a,.card,label{touch-action:manipulation}
@@ -133,7 +133,7 @@ html.app #planOpts:not(.open){display:none}
 .sug{background:#343438;border-color:transparent}.sug button:hover,.sug button:focus{background:#46464b}
 .opt{background:#303034;border-color:transparent}.opt[aria-pressed="true"]{background:#34343a}
 .num{background:#46464b;color:var(--ink)}.later span{border-color:transparent;background:#343438}
-.mins .next{background:var(--accent);color:#1b1b1d}.warn{border-left-color:#f0a35e}
+.mins .next{background:var(--accent);color:#1b1b1d}.warn{border-left-color:#ff8f78}
 html.app .tabs{background:#222224;border-top-color:#333337}
 .leaflet-bar a,.leaflet-bar a:hover,.leaflet-bar a:focus{background:#28282b;color:#f3f3f4;border-bottom-color:#3d3d42}.leaflet-bar a.leaflet-disabled{background:#28282b;color:#75757c}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#28282b;color:#f3f3f4}.leaflet-container a.leaflet-popup-close-button{color:#a9a9b0}.leaflet-container .leaflet-popup-content a{color:var(--accent)}
@@ -222,7 +222,7 @@ html.app .tabs{background:#222224;border-top-color:#333337}
   <div class="hours" id="hours"></div>
 </section>
 
-<footer>Unofficial. Timetables and map from mowasalat.ae, collected 26 December 2026. Stop locations and Route 8 path © OpenStreetMap contributors. App version 8. Place search by Photon. Times are departures from the first terminal, not arrival at your stop. Holiday timetables are not included. Fare: AED 9 cash, AED 7 Sayer card.</footer>
+<footer>Unofficial. Timetables and map from mowasalat.ae, collected 26 December 2026. Stop locations and Route 8 path © OpenStreetMap contributors. App version 9. Place search by Photon. Times are departures from the first terminal, not arrival at your stop. Holiday timetables are not included. Fare: AED 9 cash, AED 7 Sayer card.</footer>
 </main>
 
 <script src="leaflet.js"></script>
