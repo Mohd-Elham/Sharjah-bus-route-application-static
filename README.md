@@ -23,7 +23,7 @@ Open the address in Safari, tap **Share**, then **Add to Home Screen**. Location
 - Route 8 and E303 use real paths and stops from OpenStreetMap.
 - Other routes are approximate. Stops marked "approximate spot" are points near the route, not confirmed stops.
 - City times are departures from the first terminal, collected on 26 December 2026. Times along the way are estimates.
-- Times for buses to Dubai come from DubaiRead.com and were not checked with the operators.
+- Al Jubail and Dubai bus times come from DubaiRead.com (checked November and December 2026) and were not checked with the operators. Route 203 times were announced by Sharjah RTA in June 2026.
 
 ## Privacy
 

@@ -19,7 +19,7 @@ const JUBAIL = {
   ["116","Al Dhaid, Fujairah and Khor Fakkan","06:00 to 22:30","17 a day","AED 20 to 30"],
   ["611","Fujairah and Kalba","05:30 to 21:45","12 a day","AED 30"],
   ["616","Kalba","06:30 to 18:30","5 a day","AED 30"],
-  ["203","Sohar and Muscat, Oman","","3 a day",""]]
+  ["203","Sohar and Muscat, Oman","06:30 to 20:30","3 a day","about AED 95"]]
 };
 // Station positions from OpenStreetMap. [name, line, lat, lng, how to get there]
 const METRO = [
