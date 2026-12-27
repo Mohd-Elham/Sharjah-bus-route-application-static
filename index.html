@@ -19,6 +19,9 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d151c;--card:#16222c;--ink:#e8eff4;--mute:#9db0bf;--line:#2a3a47;--accent:#6bb6f0;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0d151c;--card:#16222c;--ink:#e8eff4;--mute:#9db0bf;--line:#2a3a47;--accent:#6bb6f0;color-scheme:dark}
 *{box-sizing:border-box}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}button,input,a,.card,label{touch-action:manipulation}
+#probe{position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden}
+#toast{display:none}.tabs svg{display:none}#optBtn{display:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body)}
 main{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(32px + env(safe-area-inset-bottom,0px))}
 h1{font:700 22px/1.2 var(--num);margin:0 0 10px}
@@ -89,13 +92,48 @@ ol.steps{list-style:none;margin:10px 0;padding:0}ol.steps li{padding:9px 0 9px 1
 .item b{display:block}.go{display:inline-block;margin-top:6px;color:var(--accent);font-weight:600;text-decoration:none;padding:4px 0}
 button.go{border:0;background:none}
 footer{color:var(--mute);font-size:12px;margin-top:16px}
+/* phone: one fixed screen */
+html.app,html.app body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+html.app main{display:none}
+html.app #mapCard{display:block!important;position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;z-index:0}
+html.app #map{height:100%;min-height:0;border-radius:0}
+html.app #mapTitle,html.app #expand{display:none}
+html.app .leaflet-top{top:env(safe-area-inset-top,0px)}html.app .leaflet-bottom{bottom:var(--vis,50vh)}
+html.app .mapbar{position:absolute;right:10px;bottom:calc(var(--vis,50vh) + 30px);margin:0;flex-direction:column;gap:8px;z-index:3}
+html.app .mapbar button{flex:none;width:46px;height:46px;padding:0;border-radius:50%;font-size:0;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+html.app .mapbar button::before{font-size:22px;line-height:44px}html.app #locate::before{content:"◎"}html.app #fit::before{content:"⤢"}
+html.app #sheet[data-at="full"]~*{--x:0}
+html.app #mapWarn,html.app #locStatus,html.app #toast:not([hidden]){display:block;position:absolute;left:54px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);margin:0;padding:9px 12px;border:0;border-radius:10px;background:var(--card);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.3);font-size:14px;z-index:4}
+html.app #mapWarn[hidden],html.app #locStatus[hidden]{display:none}
+html.app #mapCard:has(#locStatus:not([hidden])) #mapWarn,html.app #mapCard:has(#toast:not([hidden])) #mapWarn{visibility:hidden}html.app #planOut h2{display:none}
+html.app #toast:not([hidden]){z-index:6;font-weight:600}html.app #locStatus{z-index:5}
+#sheet{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom,0px));background:var(--bg);border-radius:16px 16px 0 0;box-shadow:0 -3px 16px rgba(0,0,0,.25);display:flex;flex-direction:column;z-index:10;transition:height .22s ease-out;overflow:hidden}
+#sheet.drag{transition:none}
+#grab{flex:none;height:50px;border:0;background:none;padding:18px 16px 4px;text-align:left;position:relative;touch-action:none;-webkit-user-select:none;user-select:none;font:700 17px/1.4 var(--body)}
+#grab .bar{position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--mute);opacity:.6}
+#sheetBody{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 12px 16px;touch-action:pan-y}
+html.app h1,html.app #viewPlan>.card>h2,html.app #metroBuses h2{display:none}
+html.app .card{margin-top:8px;padding:12px}html.app #sheetBody>:first-child{margin-top:0}html.app #viewPlan>.card{margin-top:0}
+html.app #noteBox:has(#mapNote:empty){display:none}html.app #mapNote{margin:0!important}
+html.app body[data-view="jub"] #noteBox{display:none}
+html.app .tabs{position:fixed;left:0;right:0;bottom:0;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--card);height:calc(56px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);z-index:12;-webkit-user-select:none;user-select:none}
+html.app .tabs button{height:56px;padding:5px 2px!important;font-size:12px;line-height:1.2;color:var(--mute)}
+html.app .tabs svg{display:block;width:24px;height:24px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.app .tabs button[aria-pressed="true"]{background:none;color:var(--accent)}
+html.app .field{display:block;margin-bottom:8px}html.app .field label{position:absolute;left:12px;top:0;line-height:46px;margin:0;z-index:1;pointer-events:none;width:44px}html.app .field input{padding-left:58px}
+html.app .sug{max-height:max(150px,calc(var(--vvh,100vh) - 215px))}
+html.app #optBtn{display:block;width:100%;border:0;background:none;color:var(--accent);font-weight:600;font-size:14px;text-align:left;padding:4px 2px;min-height:36px}html.app #optBtn::after{content:" ▾"}html.app #optBtn[aria-expanded="true"]::after{content:" ▴"}
+html.app #planOpts:not(.open){display:none}
+@media (orientation:landscape) and (max-height:500px){html.app #sheet{right:auto;width:min(380px,50vw);top:0;height:auto!important;border-radius:0;padding-left:env(safe-area-inset-left,0px)}html.app .leaflet-left{left:min(380px,50vw)}html.app .mapbar{right:calc(10px + env(safe-area-inset-right,0px))}html.app #mapWarn,html.app #locStatus,html.app #toast:not([hidden]){left:calc(min(380px,50vw) + 54px)}#grab .bar{display:none}}
+@media (prefers-reduced-motion:reduce){#sheet{transition:none}}
 </style>
 </head>
 <body>
+<div id="probe"></div>
 <main>
 <h1>Sharjah bus finder</h1>
 <div class="seg tabs" role="group" aria-label="Category">
-  <button id="vplan">Plan trip</button><button id="vcity">City routes</button><button id="vjub">Al Jubail</button><button id="vmetro">Dubai Metro</button>
+  <button id="vplan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6"/><circle cx="18" cy="5" r="2.5"/></svg>Plan trip</button><button id="vcity"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 12h14M8 18v3M16 18v3M8.5 15h.01M15.5 15h.01"/></svg>City routes</button><button id="vjub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Al Jubail</button><button id="vmetro"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="13" rx="5"/><path d="M5 11h14M8 20l2-4M16 20l-2-4M7 20h10"/></svg>Dubai Metro</button>
 </div>
 <div id="keys" role="group" aria-label="Choose a bus number"></div>
 
@@ -123,9 +161,12 @@ footer{color:var(--mute);font-size:12px;margin-top:16px}
   <h2>Plan a trip</h2>
   <div class="field"><label for="in-from">From</label><div class="row"><input id="in-from" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="sug-from" placeholder="Area, building or stop"><button class="btn" type="button" id="me-from" aria-label="Use my location for From">◎</button></div><div class="sug" id="sug-from" hidden></div></div>
   <div class="field"><label for="in-to">To</label><div class="row"><input id="in-to" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="sug-to" placeholder="Where do you want to go?"><button class="btn" type="button" id="me-to" aria-label="Use my location for To">◎</button></div><div class="sug" id="sug-to" hidden></div></div>
+  <button type="button" id="optBtn" aria-expanded="false" aria-controls="planOpts">Options</button>
+  <div id="planOpts">
   <div class="when"><button class="btn" type="button" id="planSwap" aria-label="Swap From and To">⇅</button><label for="planTime">Leave at</label><input type="time" id="planTime"><button class="btn" type="button" id="planNow">Now</button></div>
   <div class="sub" style="margin-bottom:5px">Longest walk to a stop</div>
   <div class="seg" id="walkSeg" role="group" aria-label="Longest walk to a stop"><button type="button" data-w="600">10 min</button><button type="button" data-w="900">15 min</button><button type="button" data-w="1500">25 min</button></div>
+  </div>
   <div id="planMsg" role="status" hidden></div>
 </section>
 <div id="planOut" aria-live="polite"></div>
@@ -139,6 +180,7 @@ footer{color:var(--mute);font-size:12px;margin-top:16px}
   <h2 id="mapTitle">Where it goes</h2>
   <div id="map"></div>
   <div class="mapbar"><button class="btn" id="locate">◎ My location</button><button class="btn" id="fit">Show route</button><button class="btn" id="expand">Full screen</button></div>
+  <div id="toast" role="status" hidden></div>
   <div class="sub" id="mapWarn" role="status" hidden></div>
   <div id="locStatus" role="status" hidden></div>
   <div class="sub" id="mapNote" style="margin-top:8px" role="status"></div>
@@ -168,7 +210,7 @@ footer{color:var(--mute);font-size:12px;margin-top:16px}
   <div class="hours" id="hours"></div>
 </section>
 
-<footer>Unofficial. Timetables and map from mowasalat.ae, collected 26 December 2026. Stop locations and Route 8 path © OpenStreetMap contributors. App version 5. Place search by Photon. Times are departures from the first terminal, not arrival at your stop. Holiday timetables are not included. Fare: AED 9 cash, AED 7 Sayer card.</footer>
+<footer>Unofficial. Timetables and map from mowasalat.ae, collected 26 December 2026. Stop locations and Route 8 path © OpenStreetMap contributors. App version 6. Place search by Photon. Times are departures from the first terminal, not arrival at your stop. Holiday timetables are not included. Fare: AED 9 cash, AED 7 Sayer card.</footer>
 </main>
 
 <script src="leaflet.js"></script>
@@ -258,10 +300,11 @@ function renderNear(){
   const list = STOPS.map(s=>({...s,d:map.distance(myPos,s.ll)})).sort((a,b)=>a.d-b.d).slice(0,5);
   $("nearCard").hidden=false;
   $("near").innerHTML = list[0].d>5000 ? '<div class="sub">No mapped stop within 5 km of you.</div>' : list.map((s,i)=>`<button data-i="${i}"><span>${s.en}</span><span>${metres(s.d)}</span></button>`).join("")+'<div class="sub" style="margin-top:8px">Straight-line distance. Only stops that are on OpenStreetMap, so there may be closer ones.</div>';
-  [...$("near").querySelectorAll("button")].forEach(b=>b.onclick=()=>{ const s=list[b.dataset.i]; follow=false; map.setView(s.ll,17); L.popup().setLatLng(s.ll).setContent(s.en).openOn(map); $("mapCard").scrollIntoView({behavior:"smooth"}); });
+  [...$("near").querySelectorAll("button")].forEach(b=>b.onclick=()=>{ const s=list[b.dataset.i]; follow=false; if(appOn()) snap("peek"); centerOn(s.ll,17); L.popup().setLatLng(s.ll).setContent(s.en).openOn(map); if(!appOn()) $("mapCard").scrollIntoView({behavior:"smooth"}); });
 }
 let nearAt=null, retried=false, waiting=null;
-function locMsg(t){ locFailed(t); $("locStatus").textContent=t; $("locStatus").hidden=!t; }
+function locMsg(t){ locFailed(t); $("locStatus").textContent=t; $("locStatus").hidden=!t; clearTimeout(locTimer); if(appOn()&&/^Showing/.test(t)) locTimer=setTimeout(()=>{ $("locStatus").hidden=true; },4000); }
+$("locStatus").onclick=()=>{ if(appOn()) $("locStatus").hidden=true; };
 function onPos(p){
   clearTimeout(waiting);
   myPos=[p.coords.latitude,p.coords.longitude];
@@ -270,7 +313,7 @@ function onPos(p){
   else { me.setLatLng(myPos); ring.setLatLng(myPos).setRadius(acc); }
   me.bringToFront();
   locMsg(acc>1000 ? `Only a rough position (about ${metres(acc)}). On iPhone, turn on Precise Location for Safari Websites.` : `Showing you, accurate to about ${metres(acc)}.`);
-  if(follow){ map.setView(myPos,Math.max(map.getZoom(),acc>1000?12:16)); follow=false; }
+  if(follow){ centerOn(myPos,Math.max(map.getZoom(),acc>1000?12:16)); follow=false; }
   if(!nearAt || map.distance(nearAt,myPos)>30){ nearAt=myPos; renderNear(); renderMetro(); }
   gotLoc();
 }
@@ -286,7 +329,7 @@ function onPosError(e){
 $("locate").onclick=()=>{
   if(!navigator.geolocation || !window.isSecureContext){ locMsg("Location needs an https address. Upload the folder to Netlify and open that address."+fromFile()); return; }
   follow=true;
-  if(me){ map.setView(myPos,Math.max(map.getZoom(),16)); follow=false; return; }
+  if(me){ centerOn(myPos,Math.max(map.getZoom(),16)); follow=false; return; }
   stopWatch(); retried=false; locMsg("Finding your location…");
   waiting=setTimeout(()=>{ if(!me) locMsg("No answer yet. If your phone never asked for permission, open the link in Safari itself, not inside WhatsApp or another app."+fromFile()); },25000);
   watch=navigator.geolocation.watchPosition(onPos,onPosError,{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
@@ -374,13 +417,61 @@ function renderMetro(){
   $("viewMetro").innerHTML = `<section class="card"><h2>Closest Dubai Metro stations</h2><div class="sub">Straight-line distance from ${myPos?"you":"Sahara Centre. Tap My location to measure from where you are"}.</div>`
     + list.map(({m:[n,line,lat,lng,how],d})=>`<div class="item"><div class="grow"><b>${n}</b><div class="sub">${line} Line, ${metres(d)}</div><div>${how}</div>${link(lat,lng,"Directions from where I am")}</div></div>`).join("")+`</section>`;
 }
+// ---- Phone layout: one fixed screen. Map behind, pull-up panel over it, tabs at the bottom.
+const phoneMQ = matchMedia("(max-width:700px),(max-height:500px) and (pointer:coarse)");
+const appOn = () => document.documentElement.classList.contains("app");
+const wide = () => innerWidth>innerHeight && innerHeight<=500;     // phone on its side: panel sits on the left
+const mainEl = document.querySelector("main"), order=[...mainEl.children], tabsEl=document.querySelector(".tabs"), noteHome=$("mapNote").parentNode;
+const sheet=document.createElement("div"); sheet.id="sheet";
+sheet.innerHTML='<button type="button" id="grab" aria-expanded="true"><span class="bar"></span><span id="grabT"></span></button><div id="sheetBody"></div>';
+const noteBox=document.createElement("section"); noteBox.className="card"; noteBox.id="noteBox";
+const TITLES={plan:"Plan a trip",city:"City routes",jub:"Buses from Al Jubail",metro:"Buses to Dubai Metro"};
+let snapAt="half", locTimer=null;
+const area = () => { const cs=getComputedStyle(document.documentElement); const top=parseFloat(cs.getPropertyValue("--sat"))||0; const h=innerHeight-tabsEl.offsetHeight; return {h,top}; };
+const snapH = k => { const {h}=area(), top=$("probe").offsetHeight; return k==="full"?h-top-8:k==="peek"?$("grab").offsetHeight:Math.max(250,Math.round(h*.52)); };
+function setVis(px){ sheet.style.height=px+"px"; document.documentElement.style.setProperty("--vis",(wide()?tabsEl.offsetHeight:px+tabsEl.offsetHeight)+"px"); }
+function snap(k){ if(!appOn()) return; snapAt=k; sheet.dataset.at=k; sheet.classList.remove("drag"); if(wide()) { sheet.style.height=""; document.documentElement.style.setProperty("--vis",tabsEl.offsetHeight+"px"); } else setVis(snapH(k)); $("grab").setAttribute("aria-expanded",k!=="peek"); }
+const covered = () => !appOn()?[0,0]:wide()?[sheet.offsetWidth,tabsEl.offsetHeight]:[0,snapH(snapAt==="full"?"half":snapAt)+tabsEl.offsetHeight];
+// keep routes and places inside the part of the map you can see
+const plainFit=map.fitBounds.bind(map);
+map.fitBounds=(b,o={})=>{ if(!appOn()) return plainFit(b,o); const p=(o.padding||[20,20])[0], [l,bt]=covered(); return plainFit(b,{...o,padding:undefined,paddingTopLeft:[l+p,$("probe").offsetHeight+p+26],paddingBottomRight:[p+30,bt+p]}); };
+function centerOn(ll,z){ if(!appOn()) return map.setView(ll,z); const [l,bt]=covered(), q=map.project(ll,z).add([-l/2,bt/2]); map.setView(map.unproject(q,z),z); }
+function toMap(){ if(appOn()) snap("peek"); else $("mapCard").scrollIntoView({behavior:"smooth",block:"start"}); }
+function toast(t){ $("toast").textContent=t||""; $("toast").hidden=!t; }
+function layout(){
+  const on=phoneMQ.matches; if(on===appOn()) { if(on){ snap(snapAt); map.invalidateSize(); } return; }
+  document.documentElement.classList.toggle("app",on);
+  if(on){
+    $("mapCard").classList.remove("full"); document.body.style.overflow="";
+    document.body.append($("mapCard"),sheet,tabsEl);
+    order.forEach(e=>{ if(e===$("mapCard")){ noteBox.append($("mapNote")); $("sheetBody").append(noteBox); } else if(e!==tabsEl) $("sheetBody").append(e); });
+    snap("half");
+  } else { sheet.remove(); noteHome.append($("mapNote")); order.forEach(e=>mainEl.append(e)); document.documentElement.style.removeProperty("--vis"); }
+  map.invalidateSize();
+}
+(()=>{ // drag the panel by its handle, or tap the handle
+  const g=sheet.firstChild; let y0=null,h0=0,moved=0,last=0,v=0,tm=0;
+  g.addEventListener("pointerdown",e=>{ if(wide()) return; y0=e.clientY; h0=sheet.offsetHeight; moved=0; v=0; last=y0; tm=e.timeStamp; g.setPointerCapture(e.pointerId); });
+  g.addEventListener("pointermove",e=>{ if(y0===null) return; moved=Math.max(moved,Math.abs(e.clientY-y0)); if(moved<6) return; sheet.classList.add("drag"); const dt=e.timeStamp-tm; if(dt>0) v=(e.clientY-last)/dt; last=e.clientY; tm=e.timeStamp; setVis(Math.min(snapH("full"),Math.max(snapH("peek"),h0-(e.clientY-y0)))); });
+  const end=()=>{ if(y0===null) return; y0=null; if(moved<6) return; const K=["peek","half","full"], h=sheet.offsetHeight; let k=K.reduce((a,b)=>Math.abs(snapH(b)-h)<Math.abs(snapH(a)-h)?b:a); if(Math.abs(v)>.5){ const up=v<0; k=up?(K.find(x=>snapH(x)>h+1)||"full"):([...K].reverse().find(x=>snapH(x)<h-1)||"peek"); } snap(k); };
+  g.addEventListener("pointerup",end); g.addEventListener("pointercancel",end);
+  g.addEventListener("click",()=>{ if(moved>=6){ moved=0; return; } snap(snapAt==="half"?"full":"half"); });
+})();
+// no double-tap zoom on the page (the map keeps its own)
+let tapT=0; document.addEventListener("touchend",e=>{ const n=e.timeStamp, two=n-tapT<320; tapT=n; if(two&&e.cancelable&&!e.target.closest("#map,input,a,button,select")) e.preventDefault(); },{passive:false});
+document.addEventListener("dblclick",e=>{ if(!e.target.closest("#map")) e.preventDefault(); });
+// nothing outside the panel's own list may scroll the page
+document.addEventListener("touchmove",e=>{ if(appOn()&&e.cancelable&&!e.target.closest("#sheetBody,#map")) e.preventDefault(); },{passive:false});
+["in-from","in-to"].forEach(i=>{ $(i).addEventListener("focus",()=>{ snap("full"); $("sheetBody").scrollTop=0; }); $(i).addEventListener("blur",()=>setTimeout(()=>{ if(appOn()) window.scrollTo(0,0); },60)); });
+const vv=()=>document.documentElement.style.setProperty("--vvh",(window.visualViewport?visualViewport.height:innerHeight)+"px"); vv(); if(window.visualViewport) visualViewport.addEventListener("resize",vv);
+
 // ---- Plan a trip
 const planLayer = L.layerGroup();
 const pts = {from:null,to:null}; let picking=null, pendingLoc=null, planRes=null, planSel=0, walkMax=+(store.get("walk")||900);
 const SH = [25.33,55.42];
 const esc = t => String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function planMsg(t){ $("planMsg").textContent=t||""; $("planMsg").hidden=!t; }
-function setPoint(w,p){ pts[w]=p; $("in-"+w).value=p?p.n:""; hideSug(); if(p&&!p.me){ let r=[]; try{r=JSON.parse(store.get("recent")||"[]");}catch(e){} r=[{n:p.n,ll:p.ll,t:p.t||""},...r.filter(x=>x.n!==p.n)].slice(0,5); store.set("recent",JSON.stringify(r)); } if(pts.from&&pts.to) runPlan(true); else { planRes=null; $("planOut").innerHTML=""; drawPlan(); } }
+function setPoint(w,p){ pts[w]=p; $("in-"+w).value=p?p.n:""; hideSug(); snap("half"); $("sheetBody").scrollTop=0; if(p&&!p.me){ let r=[]; try{r=JSON.parse(store.get("recent")||"[]");}catch(e){} r=[{n:p.n,ll:p.ll,t:p.t||""},...r.filter(x=>x.n!==p.n)].slice(0,5); store.set("recent",JSON.stringify(r)); } if(pts.from&&pts.to) runPlan(true); else { planRes=null; $("planOut").innerHTML=""; drawPlan(); } }
 function hideSug(){ ["from","to"].forEach(w=>{ $("sug-"+w).hidden=true; $("in-"+w).setAttribute("aria-expanded","false"); }); }
 function useMe(w){
   hideSug();
@@ -389,8 +480,8 @@ function useMe(w){
 }
 function gotLoc(){ if(pendingLoc){ const w=pendingLoc; pendingLoc=null; planMsg(""); setPoint(w,{n:"My location",me:true,ll:myPos}); } }
 function locFailed(t){ if(pendingLoc && !/^(Finding|Still looking|Showing)/.test(t)){ const w=pendingLoc; pendingLoc=null; $("in-"+w).value=""; planMsg(t+" You can type a place or choose it on the map instead."); } }
-function pick(w){ hideSug(); picking=w; $("mapNote").textContent=`Tap the map to set ${w==="from"?"where you start":"where you are going"}.`; $("mapCard").scrollIntoView({behavior:"smooth",block:"start"}); }
-map.on("click",e=>{ if(!picking||document.body.dataset.view!=="plan") return; const w=picking; picking=null; const ll=[+e.latlng.lat.toFixed(5),+e.latlng.lng.toFixed(5)]; const near=NET.A.filter(a=>a[3].startsWith("Area")).map(a=>[a[0],map.distance(ll,[a[1],a[2]])]).sort((a,b)=>a[1]-b[1])[0]; setPoint(w,{n:near&&near[1]<1500?`Map point near ${near[0]}`:"Point on the map",ll}); });
+function pick(w){ hideSug(); picking=w; $("mapNote").textContent=`Tap the map to set ${w==="from"?"where you start":"where you are going"}.`; toMap(); if(appOn()) toast($("mapNote").textContent); }
+map.on("click",e=>{ if(!picking||document.body.dataset.view!=="plan") return; const w=picking; picking=null; toast(""); const ll=[+e.latlng.lat.toFixed(5),+e.latlng.lng.toFixed(5)]; const near=NET.A.filter(a=>a[3].startsWith("Area")).map(a=>[a[0],map.distance(ll,[a[1],a[2]])]).sort((a,b)=>a[1]-b[1])[0]; setPoint(w,{n:near&&near[1]<1500?`Map point near ${near[0]}`:"Point on the map",ll}); });
 
 let sugTimer=null, sugAbort=null;
 function showSug(w,list,note){
@@ -422,10 +513,10 @@ async function online(q){
 });
 document.addEventListener("click",e=>{ if(!e.target.closest(".field")) hideSug(); });
 $("planSwap").onclick=()=>{ [pts.from,pts.to]=[pts.to,pts.from]; ["from","to"].forEach(w=>$("in-"+w).value=pts[w]?pts[w].n:""); if(pts.from&&pts.to) runPlan(true); };
-$("planTime").onchange=()=>{ if(pts.from&&pts.to) runPlan(true); };
-$("planNow").onclick=()=>{ $("planTime").value=""; if(pts.from&&pts.to) runPlan(true); };
+$("planTime").onchange=()=>{ optText(); if(pts.from&&pts.to) runPlan(true); };
+$("planNow").onclick=()=>{ $("planTime").value=""; optText(); if(pts.from&&pts.to) runPlan(true); };
 $("walkSeg").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; walkMax=+b.dataset.w; store.set("walk",walkMax); walkBtns(); if(pts.from&&pts.to) runPlan(true); };
-function walkBtns(){ [...$("walkSeg").children].forEach(b=>b.setAttribute("aria-pressed",+b.dataset.w===walkMax)); }
+function walkBtns(){ [...$("walkSeg").children].forEach(b=>b.setAttribute("aria-pressed",+b.dataset.w===walkMax)); if($("optBtn").onclick) optText(); }
 walkBtns();
 
 const colorOf = p => p.k==="city"?R[p.r].color:p.k==="metro"?p.c:mb(p.r).color;
@@ -438,7 +529,7 @@ function runPlan(reset){
   const wd=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",weekday:"short"}).format(new Date()), dow=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(wd);
   const v=$("planTime").value, t0=v?toMin(v):now().min;
   planRes=Planner.plan(pts.from.ll,pts.to.ll,t0,dow,walkMax,id=>store.get("set-"+id)||"A"); if(reset) planSel=0;
-  renderPlan(); drawPlan();
+  renderPlan(); drawPlan(); optText();
 }
 function fares(o){ let cash=0,card=0,m=false; Planner.rides(o).forEach(l=>{ const p=NET.P[l.p]; if(p.k==="city"){cash+=9;card+=7;} else if(p.k==="metro") m=true; else {const f=p.r==="113"?15:12; cash+=f;card+=f;} }); return (cash===card?`AED ${cash}`:`AED ${card} by card, AED ${cash} cash`)+(m?" plus metro fare":""); }
 function steps(o){
@@ -459,13 +550,14 @@ function steps(o){
 }
 function renderPlan(){
   const r=planRes, w=r.walk; let h="";
-  if(w.min<=45) h+=`<button class="opt" data-n="walk" aria-pressed="${planSel==="walk"}"><span class="tot">${Math.max(1,Math.round(w.min))} min</span><span class="line">Walk all the way (${metres(w.d)})</span></button>${planSel==="walk"?`<a class="go" target="_blank" rel="noopener" href="${mapsWalk(pts.from.ll,pts.to.ll)}">Walking path in Google Maps ›</a>`:""}`;
+  let hw=""; if(w.min<=45) hw=`<button class="opt" data-n="walk" aria-pressed="${planSel==="walk"}"><span class="tot">${Math.max(1,Math.round(w.min))} min</span><span class="line">Walk all the way (${metres(w.d)})</span></button>${planSel==="walk"?`<a class="go" target="_blank" rel="noopener" href="${mapsWalk(pts.from.ll,pts.to.ll)}">Walking path in Google Maps ›</a>`:""}`;
   if(!r.list.length) h+=`<div class="sub">${w.min<=12?"This is a short walk, and no bus would be quicker.":"No bus trip found at this time. Try another time, or a longer walk."}</div>`;
   if(r.list.length&&r.widened) h+=`<div class="sub" style="margin:6px 0">No stop was within your walking limit, so these include a longer walk.</div>`;
-  h+=r.list.map((o,n)=>`<button class="opt" data-n="${n}" aria-pressed="${planSel===n}"><span class="tot">${Math.round(o.total)} min</span><span class="line">${o.legs.filter(l=>l.p!==undefined||l.w>=1).map(l=>l.p===undefined?`<span class="wk">walk ${Math.round(l.w)}</span>`:badge(NET.P[l.p])).join('<span class="ar2">›</span>')}</span><span class="sub">Leave ${clock(o.leave)}, arrive about ${clock(o.arrive)}. ${fares(o)}</span></button>${planSel===n?steps(o)+`<button class="btn" data-map="1">Show on the map</button>`:""}`).join("");
+  const walkFirst=!r.list.length||w.min<=r.list[0].total; if(walkFirst) h=hw+h;
+  h+=r.list.map((o,n)=>`<button class="opt" data-n="${n}" aria-pressed="${planSel===n}"><span class="tot">${Math.round(o.total)} min</span><span class="line">${o.legs.filter(l=>l.p!==undefined||l.w>=1).map(l=>l.p===undefined?`<span class="wk">walk ${Math.round(l.w)}</span>`:badge(NET.P[l.p])).join('<span class="ar2">›</span>')}</span><span class="sub">Leave ${clock(o.leave)}, arrive about ${clock(o.arrive)}. ${fares(o)}</span></button>${planSel===n?steps(o)+`<button class="btn" data-map="1">Show on the map</button>`:""}`).join("")+(walkFirst?"":hw);
   $("planOut").innerHTML=`<section class="card"><h2>${esc(pts.from.n)} to ${esc(pts.to.n)}</h2>${h}<div class="sub" style="margin-top:10px">Times are estimates: only departures from the first terminal are published. City buses use Timetable 1 unless you changed it in City routes.</div></section>`;
 }
-$("planOut").onclick=e=>{ if(e.target.closest("[data-map]")){ $("mapCard").scrollIntoView({behavior:"smooth",block:"start"}); return; } const b=e.target.closest(".opt"); if(!b) return; planSel=b.dataset.n==="walk"?"walk":+b.dataset.n; renderPlan(); drawPlan(); };
+$("planOut").onclick=e=>{ if(e.target.closest("[data-map]")){ toMap(); $("fit").onclick(); return; } const b=e.target.closest(".opt"); if(!b) return; planSel=b.dataset.n==="walk"?"walk":+b.dataset.n; renderPlan(); drawPlan(); };
 let pBounds=L.latLngBounds([[25.29,55.36],[25.40,55.48]]);
 function drawPlan(){
   planLayer.clearLayers(); const pin=(ll,t,c,n)=>L.marker(ll,{zIndexOffset:1000,icon:L.divIcon({className:"",iconSize:[26,26],html:`<div style="width:26px;height:26px;border-radius:50%;background:${c};color:#fff;border:2px solid #fff;font:700 13px/22px sans-serif;text-align:center">${t}</div>`})}).bindPopup(esc(n)).addTo(planLayer);
@@ -478,22 +570,30 @@ function drawPlan(){
   if(document.body.dataset.view==="plan"){ map.fitBounds(pBounds,{padding:[24,24],maxZoom:16}); $("mapNote").textContent = o?"Blue dots: walking, in a straight line. Dashed lines: approximate bus path. Solid lines: real path.":""; }
 }
 
+$("optBtn").onclick=()=>{ const o=$("planOpts").classList.toggle("open"); $("optBtn").setAttribute("aria-expanded",o); };
+function optText(){ $("optBtn").textContent=`${$("planTime").value?"Leave at "+$("planTime").value:"Leave now"}, walk up to ${Math.round(walkMax/60)} min`; }
+phoneMQ.addEventListener("change",()=>{ layout(); show(document.body.dataset.view); });
+addEventListener("resize",()=>{ if(appOn()&&!(document.activeElement&&document.activeElement.tagName==="INPUT")) { snap(snapAt); map.invalidateSize(); } });
+optText();
 document.querySelectorAll("main > section, #keys").forEach(e=>{ if(e.id!=="mapCard") e.classList.add("city"); });
 function show(v){
   document.body.dataset.view=v; store.set("view",v);
   ["plan","city","jub","metro"].forEach(k=>$("v"+k).setAttribute("aria-pressed",k===v));
   $("mapTitle").textContent = v==="metro" ? "Dubai Metro near Sharjah" : v==="plan" ? "Your trip on the map" : "Where it goes";
   $("fit").textContent = v==="plan" ? "Show trip" : "Show route";
+  if(appOn()){ $("grabT").textContent=TITLES[v]; $("sheetBody").scrollTop=0; toast(""); snap(v==="jub"?"full":"half"); }
   picking=null; if(v!=="plan") map.removeLayer(planLayer);
   if(v==="plan"){ [routeLayer,metroLayer,busLayer].forEach(l=>map.removeLayer(l)); stopLayer.addTo(map); planLayer.addTo(map); map.invalidateSize(); drawPlan(); }
   if(v==="metro"){ map.removeLayer(routeLayer); map.removeLayer(stopLayer); metroLayer.addTo(map); busLayer.addTo(map); map.invalidateSize(); renderBus(true); renderMetro(); }
   if(v==="city"){ map.removeLayer(metroLayer); map.removeLayer(busLayer); stopLayer.addTo(map); routeLayer.addTo(map); map.invalidateSize(); render(); }
+  if(v==="jub"&&appOn()){ [routeLayer,metroLayer,busLayer].forEach(l=>map.removeLayer(l)); stopLayer.addTo(map); snapAt="half"; centerOn([25.3504,55.38169],15); snap("full"); }
   scrollTo(0,0);
 }
 ["plan","city","jub","metro"].forEach(k=>$("v"+k).onclick=()=>show(k));
 document.querySelectorAll("[data-mbus]").forEach(e=>e.onclick=()=>{ mbus=e.dataset.mbus; store.set("mbus",mbus); show("metro"); });
 $("to99").onclick=()=>{ state.id="99"; state.dir="outbound"; store.set("route","99"); show("city"); };
 
+layout();
 render();
 show(fromHash ? "city" : ["plan","city","jub","metro"].includes(store.get("view")) ? store.get("view") : "plan");
 if("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(()=>{});

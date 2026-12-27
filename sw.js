@@ -1,5 +1,5 @@
 // App files are cached for offline use. Map tiles are kept only for places you have already viewed.
-const APP="app-v5", TILES="tiles-v2", MAX=300;
+const APP="app-v6", TILES="tiles-v2", MAX=300;
 const FILES=["./","index.html","data.js","places.js","metro_buses.js","plan_data.js","planner.js","leaflet.js","leaflet.css","maplibre-gl.js","maplibre-gl.css","leaflet-maplibre-gl.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==APP&&n!==TILES).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
