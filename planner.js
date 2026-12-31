@@ -23,13 +23,13 @@ const Planner = (() => {
     for(const off of [-1,0,1]){ const [a,b]=p.h[(dow+off+7)%7].map(x=>x+off*1440+p.m[i]); if(t<a) return a; if(t<=b) return Math.min(t+p.g/2,Math.max(b,t)); }
     return null;
   }
-  function search(from,to,t0,dow,maxWalk,setOf,ban){
+  const pen=q=>q===2?5:q===1?2:0;                // an estimated stop costs 5 minutes, one with an unconfirmed bus 2
+  function search(from,to,t0,dow,maxWalk,setOf,ban,maxRides=3){
     const A=[],E={};
     S.forEach((s,i)=>{const a=dist(from[0],from[1],s[1],s[2]),b=dist(to[0],to[1],s[1],s[2]); if(a<=maxWalk)A.push([i,a]); if(b<=maxWalk)E[i]=b;});
-    const pen=q=>q===2?5:q===1?2:0;
     let cur={}, best=null; const seen={};
     for(const[i,d]of A){const w=wmin(d); cur[i]={t:t0+w,c:w*1.5,legs:[{w,d,to:i}]};}
-    for(let ride=1;ride<=3;ride++){
+    for(let ride=1;ride<=maxRides;ride++){
       const nxt={};
       P.forEach((p,pi)=>{
         if(ban.has(p.r)) return;
@@ -54,17 +54,41 @@ const Planner = (() => {
     }
     return best;
   }
+  // the best trip on each single bus, with no change
+  function direct(from,to,t0,dow,maxWalk,total,setOf){
+    const near=ll=>S.map(s=>dist(ll[0],ll[1],s[1],s[2])), A=near(from), E=near(to), out=[];
+    P.forEach((p,pi)=>{
+      let best=null;
+      for(let i=0;i<p.s.length-1;i++){
+        const a=A[p.s[i]]; if(a>maxWalk) continue;
+        const w=wmin(a), t=t0+w, dep=depart(p,i,t,dow,setOf); if(dep===null||dep-t>180) continue;
+        for(let j=i+1;j<p.s.length;j++){
+          const b=E[p.s[j]]; if(b>maxWalk||a+b>total||p.b&&p.b[i]===p.b[j]||p.k==="city"&&p.x[j]-p.x[i]<.4) continue;
+          const v=wmin(b), arr=dep+p.m[j]-p.m[i], c=w*1.5+(arr-t)+v*1.5+pen(p.q[i])+pen(p.q[j]);
+          if(!best||c<best.c) best={c,t:arr+v,legs:[{w,d:a,to:p.s[i]},{p:pi,i,j,dep,arr,wait:dep-t},{w:v,d:b,end:1}]};
+        }
+      }
+      if(best) out.push(best);
+    });
+    return out;
+  }
   const rides=o=>o.legs.filter(l=>l.p!==undefined);
   const sig=o=>rides(o).map(l=>P[l.p].r).join(">");
+  const CHANGE=10;                               // a change has to save at least this many minutes
+  const LONGER=1.3, LONG=20*WALK/BEND;           // a trip with no change may walk a bit further than the limit, up to 20 minutes
   function plan(from,to,t0,dow,maxWalk,setOf){
     const straight=dist(from[0],from[1],to[0],to[1]), out=new Map(), todo=[[]], tried=new Set();
     let limit=maxWalk;
     const run=ban=>search(from,to,t0,dow,limit,setOf,new Set(ban));
-    let first=run([]); while(!first&&limit<3000){ limit=Math.min(3000,limit*1.6); first=run([]); }
+    const add=o=>{ if(o&&(!out.has(sig(o))||out.get(sig(o)).c>o.c)) out.set(sig(o),o); };
+    const oneBus=()=>direct(from,to,t0,dow,Math.max(limit,Math.min(LONG,limit*LONGER)),2*limit,setOf);
+    let first=run([]), single=oneBus(); while(!first&&limit<3000){ limit=Math.min(3000,limit*1.6); first=run([]); single=oneBus(); }
+    single.forEach(add);
+    if(first) add(search(from,to,t0,dow,limit,setOf,new Set(),2));
     if(first) while(todo.length&&tried.size<14){
       const ban=todo.shift(), k=[...ban].sort().join(); if(tried.has(k)) continue; tried.add(k);
       const o=ban.length?run(ban):first; if(!o) continue;
-      if(!out.has(sig(o))||out.get(sig(o)).c>o.c) out.set(sig(o),o);
+      add(o);
       if(ban.length<3) rides(o).forEach(l=>todo.push([...ban,P[l.p].r]));
     }
     // same stops, different bus number: show once and name the other buses
@@ -73,16 +97,37 @@ const Planner = (() => {
     let list=[...by.values()];
     list.forEach(tidy);
     list=list.filter(o=>!list.some(h=>h!==o&&h.leave>=o.leave&&h.arrive<=o.arrive&&rides(h).length<rides(o).length));
-    if(list.length) list=list.filter(o=>o.c<=list[0].c*1.7+15).slice(0,4);
+    // the answer: the simplest trip, unless a change saves enough time. Then the others, best first.
+    let pick=null;
+    const worse=(o,h)=>h.arrive-CHANGE*(rides(o).length-rides(h).length)<o.arrive;     // o changes more than h without saving enough
+    for(let n=1;n<=3;n++){
+      const o=list.find(o=>rides(o).length===n); if(!o||pick&&worse(o,pick)) continue;
+      pick=list.find(h=>rides(h).length<n&&worse(o,h))||o;
+    }
+    const walked=o=>o.legs.reduce((m,l)=>m+(l.p===undefined?l.w:0),0);
+    if(pick) list=[pick,...list.filter(o=>o!==pick&&o.c<=Math.max(list[0].c,pick.c)*1.7+15&&!(rides(o).length>rides(pick).length&&o.arrive>=pick.arrive&&walked(o)>=walked(pick)))].slice(0,4);
     return {list,limit,widened:limit>maxWalk,walk:{d:straight*BEND,min:wmin(straight)}};
     // leave as late as possible for the first bus, instead of waiting at the stop
-    function tidy(o){ const f=rides(o)[0]; o.leave=Math.max(t0,f.dep-o.legs[0].w-(P[f.p].k==="city"?3:0)); o.arrive=o.t; o.total=o.arrive-o.leave; }
+    function tidy(o){ const f=rides(o)[0]; o.leave=Math.max(t0,f.dep-o.legs[0].w-(P[f.p].k==="city"?3:0)); f.wait=f.dep-o.leave-o.legs[0].w; o.arrive=o.t; o.total=o.arrive-o.leave; }
   }
   function slice(p,i,j){                                         // the part of the drawn line between two stops
     const L=p.L,a=p.x[i],b=p.x[j],out=[]; let c=0;
     const at=(m,n,u)=>[m[0]+(n[0]-m[0])*u,m[1]+(n[1]-m[1])*u];
     for(let k=1;k<L.length;k++){ const d=dist(L[k-1][0],L[k-1][1],L[k][0],L[k][1])/1000,e=c+d; if(e>a&&c<b&&d){ if(!out.length) out.push(at(L[k-1],L[k],Math.max(0,(a-c)/d))); out.push(at(L[k-1],L[k],Math.min(1,(b-c)/d))); } c=e; }
     const s=S[p.s[i]],t=S[p.s[j]]; return out.length>1?out:[[s[1],s[2]],[t[1],t[2]]];
+  }
+  // a stop is estimated when every bus that uses it only has an approximate point there
+  const USES=S.map(()=>[]); P.forEach((p,pi)=>p.s.forEach((s,i)=>USES[s].push([pi,p.q[i]])));
+  const estimated=i=>USES[i].length>0&&USES[i].every(u=>u[1]===2);
+  const metro=i=>USES[i].some(u=>P[u[0]].k==="metro");
+  const buses=i=>[...new Set(USES[i].filter(u=>P[u[0]].k!=="metro").map(u=>P[u[0]].r))];
+  const nearest=(ll,ok)=>S.map((s,i)=>({i,d:dist(ll[0],ll[1],s[1],s[2])})).filter(x=>!metro(x.i)&&(!ok||ok(x.i))).sort((a,b)=>a.d-b.d);
+  // a confirmed stop clearly closer than the one this trip starts from, and why the trip does not use it
+  function closer(o,from){
+    const l=rides(o)[0], b=o.legs[0], x=nearest(from,i=>!estimated(i))[0]; if(!x||b.d-x.d<100) return null;
+    const p=P[l.p], at=p.s.indexOf(x.i), r=buses(x.i);
+    const why=at>=0&&at<l.j?"later":r.includes(p.r)?"otherway":r.length?"other":"unknown";
+    return {...x,buses:r,why};
   }
   // spelling-tolerant search: "jubaul", "yarmouk", "mareija", "nahda"
   const raw=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\b(al|the|el)\b/g," ").replace(/\s+/g," ").trim();
@@ -97,6 +142,6 @@ const Planner = (() => {
       return {p,s:s+(p.t.startsWith("Area")?0:p.t.startsWith("Bus")?.45:.2)+pw.length*.05};
     }).filter(x=>x.s<4.2).sort((a,b)=>a.s-b.s).slice(0,6).map(x=>x.p);
   }
-  return {plan,find,slice,S,P,dist,rides};
+  return {plan,find,slice,S,P,dist,rides,estimated,isMetro:metro,buses,nearest,closer};
 })();
 if(typeof module!=="undefined") module.exports=Planner;

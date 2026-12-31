@@ -75,7 +75,7 @@ body:not([data-view="plan"]) #viewPlan{display:none!important}
 .when{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}.when input{font:inherit;font-size:16px;height:42px;border:1px solid var(--mute);border-radius:8px;background:var(--card);color:var(--ink);padding:0 8px}
 #planMsg{margin-top:8px;padding:9px 11px;border-radius:8px;border:2px solid var(--accent);font-size:14px}
 .opt{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:inherit;padding:11px 12px;margin-top:8px}.opt[aria-pressed="true"]{border:2px solid var(--accent)}
-.opt .tot{float:right;font:700 18px var(--num);margin-left:10px}.opt .line{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:4px}.opt .sub{display:block}
+.opt .tot{float:right;font:700 18px var(--num);margin-left:10px}.opt .line{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:4px}.opt .sub{display:block}.more{width:100%;margin-top:10px}.closer{margin:8px 2px 0}
 .bdg{display:inline-block;font:700 15px/1 var(--num);padding:5px 8px;border-radius:6px}.wk{font-size:14px;color:var(--mute)}.ar2{color:var(--mute)}
 ol.steps{list-style:none;margin:10px 0;padding:0}ol.steps li{padding:9px 0 9px 14px;border-left:3px solid var(--line);margin:0}ol.steps li::before,ol.steps li::after{display:none!important}
 .flag{display:inline-block;font-size:12px;font-weight:600;border:1px solid currentColor;border-radius:5px;padding:0 5px;color:var(--mute)}.warn{border-left:4px solid #c2410c;padding:6px 10px;margin:8px 0;font-size:14px}
@@ -270,7 +270,7 @@ html.app.mapfull #fit::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%
   <div class="hours" id="hours"></div>
 </section>
 
-<footer>Unofficial. Timetables and map from mowasalat.ae, collected 26 December 2026. Stop locations and Route 8 path © OpenStreetMap contributors. App version 10. Place search by Photon. Times are departures from the first terminal, not arrival at your stop. Holiday timetables are not included. Fare: AED 9 cash, AED 7 Sayer card.</footer>
+<footer>Unofficial. Timetables and map from mowasalat.ae, collected 26 December 2026. Stop locations and Route 8 path © OpenStreetMap contributors. App version 11. Place search by Photon. Times are departures from the first terminal, not arrival at your stop. Holiday timetables are not included. Fare: AED 9 cash, AED 7 Sayer card.</footer>
 </main>
 
 <script src="leaflet.js"></script>
@@ -351,8 +351,11 @@ fetch("https://tiles.openfreemap.org/styles/dark").then(r=>{ if(!r.ok) throw new
   glLayer = L.maplibreGL({style:englishStyle(darkStyle(style)), attributionControl:false}).addTo(map);
   map.attributionControl.addAttribution('<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://openmaptiles.org">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
 }).catch(plainMap);
+const esc = t => String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const busText = i => { const b=Planner.buses(i); return b.length?`Bus${b.length>1?"es":""} ${b.join(", ")}`:"I don't know which buses stop here"; };
 const stopLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map);
-STOPS.forEach(s=>L.circleMarker(s.ll,{radius:4,color:"#1b1b1d",weight:1.5,fillColor:"#a6a6ae",fillOpacity:1}).bindPopup(s.en).addTo(stopLayer));
+// every confirmed stop the planner knows (one list for the map, "Stops near you" and trips)
+NET.S.map((s,i)=>({i,en:s[0],ll:[s[1],s[2]]})).filter(s=>!Planner.estimated(s.i)&&!Planner.isMetro(s.i)&&s.ll[1]>55.36&&s.ll[0]>25.28).forEach(s=>L.circleMarker(s.ll,{radius:4,color:"#1b1b1d",weight:1.5,fillColor:"#a6a6ae",fillOpacity:1}).bindPopup(`<b>${esc(s.en)}</b><br>${busText(s.i)}`).addTo(stopLayer));
 // small arrows along the line, pointing the way the bus travels
 const arrowLayer = L.layerGroup().addTo(map); let arrowPaths=[], arrowAvoid=[];
 function setArrows(paths,avoid){ arrowPaths=paths||[]; arrowAvoid=avoid||[]; drawArrows(); }
@@ -395,10 +398,10 @@ function renderMap(r){
 const metres = m => m<1000 ? `${Math.round(m/10)*10} m` : `${(m/1000).toFixed(1)} km`;
 function renderNear(){
   if(!myPos) return;
-  const list = STOPS.map(s=>({...s,d:map.distance(myPos,s.ll)})).sort((a,b)=>a.d-b.d).slice(0,5);
+  const seen=new Set(), list = Planner.nearest(myPos).filter(x=>{ const k=NET.S[x.i][0]; if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,6).map(x=>({...x,en:NET.S[x.i][0],ll:[NET.S[x.i][1],NET.S[x.i][2]],est:Planner.estimated(x.i)}));
   $("nearCard").hidden=false;
-  $("near").innerHTML = list[0].d>5000 ? '<div class="sub">No mapped stop within 5 km of you.</div>' : list.map((s,i)=>`<button data-i="${i}"><span>${s.en}</span><span>${metres(s.d)}</span></button>`).join("")+'<div class="sub" style="margin-top:8px">Straight-line distance. Only stops that are on OpenStreetMap, so there may be closer ones.</div>';
-  [...$("near").querySelectorAll("button")].forEach(b=>b.onclick=()=>{ const s=list[b.dataset.i]; follow=false; if(appOn()) snap("peek"); centerOn(s.ll,17); L.popup().setLatLng(s.ll).setContent(s.en).openOn(map); if(!appOn()) $("mapCard").scrollIntoView({behavior:"smooth"}); });
+  $("near").innerHTML = list[0].d>5000 ? '<div class="sub">No stop I know of within 5 km of you.</div>' : list.map((s,i)=>`<button data-i="${i}"><span>${esc(s.en)}${s.est?' <span class="flag">approximate spot</span>':""}<br><span class="sub">${busText(s.i)}</span></span><span>${metres(s.d)}</span></button>`).join("")+'<div class="sub" style="margin-top:8px">Straight-line distance. There may be other stops I do not know about.</div>';
+  [...$("near").querySelectorAll("button")].forEach(b=>b.onclick=()=>{ const s=list[b.dataset.i]; follow=false; if(appOn()) snap("peek"); centerOn(s.ll,17); L.popup().setLatLng(s.ll).setContent(esc(s.en)).openOn(map); if(!appOn()) $("mapCard").scrollIntoView({behavior:"smooth"}); });
 }
 let nearAt=null, retried=false, waiting=null;
 function locMsg(t){ locFailed(t); $("locStatus").textContent=t; $("locStatus").hidden=!t; clearTimeout(locTimer); if(appOn()&&/^Showing/.test(t)) locTimer=setTimeout(()=>{ $("locStatus").hidden=true; },4000); }
@@ -610,9 +613,8 @@ const vv=()=>document.documentElement.style.setProperty("--vvh",(window.visualVi
 
 // ---- Plan a trip
 const planLayer = L.layerGroup();
-const pts = {from:null,to:null}; let picking=null, pendingLoc=null, planRes=null, planSel=0, walkMax=+(store.get("walk")||900);
+const pts = {from:null,to:null}; let picking=null, pendingLoc=null, planRes=null, planSel=0, planMore=false, walkMax=+(store.get("walk")||900);
 const SH = [25.33,55.42];
-const esc = t => String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function planMsg(t){ $("planMsg").textContent=t||""; $("planMsg").hidden=!t; }
 function setPoint(w,p){ pts[w]=p; $("in-"+w).value=p?p.n:""; hideSug(); snap("half"); $("sheetBody").scrollTop=0; if(p&&!p.me){ let r=[]; try{r=JSON.parse(store.get("recent")||"[]");}catch(e){} r=[{n:p.n,ll:p.ll,t:p.t||""},...r.filter(x=>x.n!==p.n)].slice(0,5); store.set("recent",JSON.stringify(r)); } if(pts.from&&pts.to) runPlan(true); else { planRes=null; $("planOut").innerHTML=""; drawPlan(); } }
 function hideSug(){ ["from","to"].forEach(w=>{ $("sug-"+w).hidden=true; $("in-"+w).setAttribute("aria-expanded","false"); }); }
@@ -667,11 +669,12 @@ const clock = m => fmt(((Math.round(m)%1440)+1440)%1440);
 const badge = p => { const c=colorOf(p); return `<span class="bdg" style="background:${c};color:${p.k==="city"?textOn(c):"#fff"}">${p.k==="metro"?"Ⓜ "+p.r.replace(" Line",""):p.r}</span>`; };
 const mapsWalk = (a,b) => `https://www.google.com/maps/dir/?api=1&origin=${a[0]},${a[1]}&destination=${b[0]},${b[1]}&travelmode=walking`;
 const sll = i => [NET.S[i][1],NET.S[i][2]];
+const mainPick = () => !planRes.list.length||planRes.walk.min<=planRes.list[0].total ? "walk" : 0;      // the one answer shown first
 function runPlan(reset){
   if(pts.from.me&&myPos) pts.from.ll=myPos; if(pts.to.me&&myPos) pts.to.ll=myPos;
   const wd=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",weekday:"short"}).format(new Date()), dow=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].indexOf(wd);
   const v=$("planTime").value, t0=v?toMin(v):now().min;
-  planRes=Planner.plan(pts.from.ll,pts.to.ll,t0,dow,walkMax,id=>store.get("set-"+id)||"A"); if(reset) planSel=0;
+  planRes=Planner.plan(pts.from.ll,pts.to.ll,t0,dow,walkMax,id=>store.get("set-"+id)||"A"); if(reset){ planSel=mainPick(); planMore=false; }
   renderPlan(); drawPlan(); optText();
 }
 function fares(o){ let cash=0,card=0,m=false; Planner.rides(o).forEach(l=>{ const p=NET.P[l.p]; if(p.k==="city"){cash+=9;card+=7;} else if(p.k==="metro") m=true; else {const f=p.r==="113"?15:12; cash+=f;card+=f;} }); return (cash===card?`AED ${cash}`:`AED ${card} by card, AED ${cash} cash`)+(m?" plus metro fare":""); }
@@ -691,16 +694,26 @@ function steps(o){
   const risky=Planner.rides(o).some(l=>NET.P[l.p].q[l.i]===2||NET.P[l.p].q[l.j]===2), likely=Planner.rides(o).some(l=>NET.P[l.p].q[l.i]===1||NET.P[l.p].q[l.j]===1);
   return `<ol class="steps">${out}</ol>`+(risky?`<div class="warn">Approximate spot: I only know the bus passes near here, not the exact stop. Look for the nearest sign with the bus number, or ask the driver.</div>`:"")+(likely?`<div class="sub">Check the sign: this is a real stop on the bus's street, but I could not confirm that this bus uses it.</div>`:"")+(Planner.rides(o).some(l=>NET.P[l.p].p)?`<div class="sub">Dubai E buses need a Nol card, not cash.</div>`:"");
 }
+// why the trip does not start at a stop you can see closer to you
+function closerNote(o){
+  const x=Planner.closer(o,pts.from.ll); if(!x) return "";
+  const n=x.buses.length, bus=NET.P[Planner.rides(o)[0].p].r, s=x.buses.length>1?"Buses":"Bus";
+  const why=x.why==="unknown"?"but I don't know which buses stop there":x.why==="otherway"?`but bus ${bus} goes the other way from there`:x.why==="later"?`but this trip catches an earlier bus ${bus}`:`but ${s.toLowerCase()} ${x.buses.join(", ")} there ${n>1?"don't":"doesn't"} suit this trip as well`;
+  return `<div class="sub closer">${x.d<40?`You're at ${esc(NET.S[x.i][0])}`:`${esc(NET.S[x.i][0])} is closer (${metres(x.d*1.3)} walk)`}, ${why}.</div>`;
+}
 function renderPlan(){
   const r=planRes, w=r.walk; let h="";
   let hw=""; if(w.min<=45) hw=`<button class="opt" data-n="walk" aria-pressed="${planSel==="walk"}"><span class="tot">${Math.max(1,Math.round(w.min))} min</span><span class="line">Walk all the way (${metres(w.d)})</span></button>${planSel==="walk"?`<a class="go" target="_blank" rel="noopener" href="${mapsWalk(pts.from.ll,pts.to.ll)}">Walking path in Google Maps ›</a>`:""}`;
   if(!r.list.length) h+=`<div class="sub">${w.min<=12?"This is a short walk, and no bus would be quicker.":"No bus trip found at this time. Try another time, or a longer walk."}</div>`;
   if(r.list.length&&r.widened) h+=`<div class="sub" style="margin:6px 0">No stop was within your walking limit, so these include a longer walk.</div>`;
-  const walkFirst=!r.list.length||w.min<=r.list[0].total; if(walkFirst) h=hw+h;
-  h+=r.list.map((o,n)=>`<button class="opt" data-n="${n}" aria-pressed="${planSel===n}"><span class="tot">${Math.round(o.total)} min</span><span class="line">${o.legs.filter(l=>l.p!==undefined||l.w>=1).map(l=>l.p===undefined?`<span class="wk">walk ${Math.round(l.w)}</span>`:badge(NET.P[l.p])).join('<span class="ar2">›</span>')}</span><span class="sub">Leave ${clock(o.leave)}, arrive about ${clock(o.arrive)}. ${fares(o)}</span></button>${planSel===n?steps(o)+`<button class="btn" data-map="1">Show on the map</button>`:""}`).join("")+(walkFirst?"":hw);
+  const walkFirst=mainPick()==="walk";
+  const cards=r.list.map((o,n)=>`<button class="opt" data-n="${n}" aria-pressed="${planSel===n}"><span class="tot">${Math.round(o.total)} min</span><span class="line">${o.legs.filter(l=>l.p!==undefined||l.w>=1).map(l=>l.p===undefined?`<span class="wk">walk ${Math.round(l.w)}</span>`:badge(NET.P[l.p])).join('<span class="ar2">›</span>')}</span><span class="sub">Leave ${clock(o.leave)}, arrive about ${clock(o.arrive)}. ${fares(o)}</span></button>${planSel===n?closerNote(o)+steps(o)+`<button class="btn" data-map="1">Show on the map</button>`:""}`);
+  // one answer first, everything else behind "Other options"
+  const rest=walkFirst?cards:[...cards.slice(1),...(hw?[hw]:[])]; h=walkFirst?hw+h:h+cards[0];
+  if(rest.length) h+=`<button class="btn more" data-more="1" aria-expanded="${planMore}">${planMore?"Hide other options":`Other options (${rest.length})`}</button>`+(planMore?rest.join(""):"");
   $("planOut").innerHTML=`<section class="card"><h2>${esc(pts.from.n)} to ${esc(pts.to.n)}</h2>${h}<div class="sub" style="margin-top:10px">Times are estimates: only departures from the first terminal are published. City buses use Timetable 1 unless you changed it in City routes.</div></section>`;
 }
-$("planOut").onclick=e=>{ if(e.target.closest("[data-map]")){ toMap(); fitRoute(); return; } const b=e.target.closest(".opt"); if(!b) return; planSel=b.dataset.n==="walk"?"walk":+b.dataset.n; renderPlan(); drawPlan(); };
+$("planOut").onclick=e=>{ if(e.target.closest("[data-more]")){ planMore=!planMore; if(!planMore&&planSel!==mainPick()){ planSel=mainPick(); drawPlan(); } renderPlan(); return; } if(e.target.closest("[data-map]")){ toMap(); fitRoute(); return; } const b=e.target.closest(".opt"); if(!b) return; planSel=b.dataset.n==="walk"?"walk":+b.dataset.n; renderPlan(); drawPlan(); };
 let pBounds=L.latLngBounds([[25.29,55.36],[25.40,55.48]]);
 function drawPlan(){
   planLayer.clearLayers(); const pin=(ll,t,c,n)=>L.marker(ll,{zIndexOffset:1000,icon:L.divIcon({className:"",iconSize:[26,26],html:`<div style="width:26px;height:26px;border-radius:50%;background:${c};color:#fff;border:2px solid #fff;font:700 13px/22px sans-serif;text-align:center">${t}</div>`})}).bindPopup(esc(n)).addTo(planLayer);
